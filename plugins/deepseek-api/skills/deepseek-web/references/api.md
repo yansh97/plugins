@@ -2,7 +2,7 @@
 
 ## 调用
 
-仅支持 macOS。将示例路径替换为本技能 `scripts/run.py` 的绝对路径，无需设置 `cwd`。操作名是唯一命令参数；通过 `stdin` 传入 UTF-8 JSON 对象，以 EOF 结束。
+脚本须在 macOS 上运行。请将示例路径换成本技能 `scripts/run.py` 的绝对路径。无需设置 `cwd`。命令行只接收操作名，从 `stdin` 传入 UTF-8 JSON 对象，并以 EOF 结束输入。
 
 ```bash
 /usr/bin/python3 "/本技能的绝对路径/scripts/run.py" search <<'JSON'
@@ -16,9 +16,9 @@ JSON
 JSON
 ```
 
-`--help` 离线列出操作和参数，无需配置。仅接受下表字段，字符串不得为空或全为空白；脚本补全默认值。请求总时限为 45 秒，包含请求准备和网络等待。
+无需配置或联网即可用 `--help` 查看操作和参数。脚本只接受下表列出的参数，并会补全默认值。字符串至少须包含一个非空白字符。请求总时限为 45 秒，从准备请求起算，包含网络等待时间。
 
-配置由脚本读取：`~/.config/agents/config.json` → `deepseek-api.api_key`。勿自行读取配置或传入密钥。
+脚本会自行从 `~/.config/agents/config.json` 读取 `deepseek-api.api_key`，请勿在参数中传入密钥。
 
 ## 参数
 
@@ -28,26 +28,26 @@ JSON
 |---|---|
 | `query` | 必填字符串，最多 128 字符 |
 | `count` | 整数 1–50，默认 10 |
-| `need_content` | 布尔值，默认 `false`；为每条结果附正文 |
-| `ori_question` | 可选字符串，用户原始问题，最多 128 字符 |
+| `need_content` | 布尔值，默认 `false`。设为 `true` 时会为每条结果附上正文 |
+| `ori_question` | 可选字符串，填写用户的原始问题，最多 128 字符 |
 
-查询语法：`site:example.com` 限定站点，多个站点用 `OR`；`-词`、`-site:example.com` 排除内容；`"精确短语"` 精确匹配。`lang:zh,en` 限定语言，`after:2025-01-01`、`before:2026-06-01` 限定发布日期。多个词或短语用空格分隔。
+用 `site:example.com` 限定站点。需要查多个站点时，用 `OR` 连接。用 `-词` 或 `-site:example.com` 排除内容，用 `"精确短语"` 做精确匹配。用 `lang:zh,en` 限定语言，用 `after:2025-01-01`、`before:2026-06-01` 限定发布日期。多个词或短语用空格分隔。
 
 ### `fetch`
 
 | 参数 | 约束与默认值 |
 |---|---|
-| `url` | 必填字符串，最多 8192 字符；HTTP(S) 绝对地址，不含用户名或密码 |
+| `url` | 必填字符串，最多 8192 字符。填写不含用户名或密码的 HTTP(S) 绝对地址 |
 
 ## 结果
 
-退出码 `0`：读取 `stdout` JSON；`1`：按下节处理错误。`stderr` 为日志；无 JSON 时结合日志报告执行失败。
+退出码为 `0` 时，从 `stdout` 读取 JSON。退出码为 `1` 时，按下节处理错误。如果没有返回 JSON，就结合 `stderr` 日志报告执行失败。
 
-两个操作均直接返回 JSON，不保存文件。预计正文较长时，执行前将 `stdout` 重定向到临时 JSON 文件，再按需读取；勿重复请求以补读结果。
+两个操作都直接返回 JSON。如果预计正文较长，可以在运行前将 `stdout` 重定向到临时 JSON 文件，随后按需从文件读取同一次请求的结果。
 
 ### `search`
 
-返回 `results[]`，为空表示无结果。每项字段：
+从 `results[]` 读取搜索结果。没有找到结果时，该数组为空。每项结果包含下列字段。
 
 | 字段 | 用途 |
 |---|---|
@@ -55,14 +55,14 @@ JSON
 | `url` | 来源链接 |
 | `summary` | 完整摘要，优先使用 |
 | `snippet` | 简短摘要 |
-| `content` | 正文；未请求或不可用时为空 |
+| `content` | 网页正文。未请求正文或正文不可用时为空 |
 | `rerank_score` | 相关性 0–3，≥1.5 为优质 |
 | `authority` | 权威度 0–4，≥3 为高权威，-1 为未知 |
 | `date` | RFC 3339 UTC 时间，`null` 表示未知 |
 
 ### `fetch`
 
-返回字段：
+`fetch` 返回下列字段。
 
 | 字段 | 用途 |
 |---|---|
@@ -71,16 +71,16 @@ JSON
 
 ## 错误处理
 
-错误含 `code`、`message`，可附 `path`、`http_status`。按 `code` 处理，不推测原因。
+错误结果包含 `code` 和 `message`，也可能包含 `path` 或 `http_status`。按 `code` 选择处理办法。
 
 | `code` | 处理 |
 |---|---|
 | `invalid_request` | 按 `message` 修正参数或 URL |
-| `fetch_failed` | 换用其他来源，不重试原地址 |
-| `config_error` | 提示用户检查 `deepseek-api.api_key` 和配置文件，不读取或输出密钥 |
+| `fetch_failed` | 直接改用其他来源 |
+| `config_error` | 请用户自行检查配置文件和 `deepseek-api.api_key`。不得读取或输出密钥 |
 | `auth_failed` / `billing_error` | 提示用户处理密钥或余额问题 |
-| `rate_limited` / `network_error` / `service_error` | 等待后最多重试一次，再次失败即停止 |
-| `invalid_response` / `internal_error` | 停止调用并报告失败，不用记忆补写结果 |
+| `rate_limited` / `network_error` / `service_error` | 可以等待后重试一次。如果再次失败，就停止调用 |
+| `invalid_response` / `internal_error` | 停止调用并报告失败。不要凭记忆补写结果 |
 
 ## 来源
 

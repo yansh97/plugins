@@ -1,0 +1,10 @@
+{
+  "name": "writing-tools",
+  "version": "0.1.0",
+  "description": "润色中文文稿，让表达更自然、流畅。",
+  "author": {
+    "name": "yansh97"
+  },
+  "license": "CC-BY-4.0",
+  "skills": "./skills/"
+}

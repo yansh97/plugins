@@ -1,7 +1,7 @@
 {
   "name": "openai-api",
-  "version": "0.1.1",
-  "description": "生成、编辑图片，保存为本地文件。",
+  "version": "0.1.2",
+  "description": "根据文字生成图片，或用参考图编辑图片，并将结果保存到本地。",
   "author": {
     "name": "yansh97"
   },

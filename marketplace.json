@@ -1,22 +1,30 @@
 {
   "name": "yansh97",
-  "description": "yansh97 的 ZCode 插件市场，提供技能及配套脚本。",
+  "description": "在 ZCode 中安装 yansh97 提供的技能及配套脚本。",
   "plugins": [
     {
       "name": "deepseek-api",
-      "version": "0.1.1",
-      "description": "网页检索、文档识别、语音转写与合成。",
+      "version": "0.1.2",
+      "description": "搜索网页并读取正文，识别文档中的文字和版面，也可转写录音或将文字合成为语音。",
       "source": "./plugins/deepseek-api",
       "category": "utilities",
       "tags": ["搜索", "网页", "OCR", "音频"]
     },
     {
       "name": "openai-api",
-      "version": "0.1.1",
-      "description": "生成、编辑图片，保存为本地文件。",
+      "version": "0.1.2",
+      "description": "根据文字生成图片，或用参考图编辑图片，并将结果保存到本地。",
       "source": "./plugins/openai-api",
       "category": "utilities",
       "tags": ["图片", "生成", "编辑"]
+    },
+    {
+      "name": "writing-tools",
+      "version": "0.1.0",
+      "description": "润色中文文稿，让表达更自然、流畅。",
+      "source": "./plugins/writing-tools",
+      "category": "utilities",
+      "tags": ["中文", "写作", "润色"]
     }
   ]
 }

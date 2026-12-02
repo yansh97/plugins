@@ -2,7 +2,7 @@
 
 ## 调用
 
-仅支持 macOS。将示例路径替换为本技能 `scripts/run.py` 的绝对路径，无需设置 `cwd`。操作名是唯一命令参数；通过 `stdin` 传入 UTF-8 JSON 对象，以 EOF 结束。
+脚本须在 macOS 上运行。请将示例路径换成本技能 `scripts/run.py` 的绝对路径。无需设置 `cwd`。命令行只接收操作名，从 `stdin` 传入 UTF-8 JSON 对象，并以 EOF 结束输入。
 
 ```bash
 /usr/bin/python3 "/本技能的绝对路径/scripts/run.py" ocr <<'JSON'
@@ -10,27 +10,27 @@
 JSON
 ```
 
-`--help` 离线列出操作和参数，无需配置。仅接受下表字段，字符串不得为空或全为空白；脚本补全默认值。请求总时限为 210 秒，包含请求准备和网络等待，不含结果保存时间。
+无需配置或联网即可用 `--help` 查看操作和参数。脚本只接受下表列出的参数，并会补全默认值。字符串至少须包含一个非空白字符。请求总时限为 210 秒，从准备请求起算，包含网络等待时间，保存结果的时间另计。
 
-配置由脚本读取：`~/.config/agents/config.json` → `deepseek-api.api_key`。勿自行读取配置或传入密钥。
+脚本会自行从 `~/.config/agents/config.json` 读取 `deepseek-api.api_key`，请勿在参数中传入密钥。
 
 ## 参数
 
 | 参数 | 约束与默认值 |
 |---|---|
-| `file` | 必填字符串；本地文件绝对路径，支持展开 `~`；文件非空且不超过 100 MiB |
-| `path` | 必填字符串；输出 JSON 绝对路径，扩展名 `.json`，支持展开 `~` |
+| `file` | 必填字符串，填写本地文件的绝对路径，支持展开 `~`。文件须非空且不超过 100 MiB |
+| `path` | 必填字符串，填写以 `.json` 结尾的输出绝对路径，支持展开 `~` |
 | `purpose` | `text_recognition` 或 `rich_layout_recognition`，默认 `text_recognition` |
 
-支持 PDF、Word（DOC、DOCX）、PowerPoint（PPT、PPTX）及 PNG、JPEG、WebP、GIF、BMP、TIFF 等图片，格式按内容识别，最多 1000 页。加密、损坏或不支持的文件需先处理。
+服务根据文件内容判断格式，支持 PDF、Word（DOC、DOCX）、PowerPoint（PPT、PPTX）及 PNG、JPEG、WebP、GIF、BMP、TIFF 等图片。文件最多 1000 页。如果文件加密、损坏或格式不受支持，请先处理文件。
 
-`text_recognition` 对不含图片的 Word、PowerPoint 直接提取文字，其他文件逐页识别；`rich_layout_recognition` 对所有文件逐页识别。
+`text_recognition` 会从不含图片的 Word 或 PowerPoint 文件中直接提取文字，对其他文件则逐页识别。要让服务对所有文件都逐页识别，请用 `rich_layout_recognition`。
 
 ## 结果
 
-退出码 `0`：读取 `stdout` JSON；`1`：按下节处理错误。`stderr` 为日志；无 JSON 时结合日志报告执行失败。
+退出码为 `0` 时，从 `stdout` 读取 JSON。退出码为 `1` 时，按下节处理错误。如果没有返回 JSON，就结合 `stderr` 日志报告执行失败。
 
-完整结果先保存为文件，`stdout` 仅返回元信息。按实际返回路径读取或交付文件，不为补读或交付重复请求。
+脚本先保存完整结果，再通过 `stdout` 返回文件路径等信息。按返回路径从本地读取或交付文件，无需再次请求。
 
 ### 标准输出
 
@@ -39,27 +39,27 @@ JSON
 | `path` | 实际保存的 JSON 绝对路径 |
 | `bytes` | 文件字节数 |
 | `page_count` | 已保存的页数 |
-| `incomplete_page_count` | `finish_reason=length` 的页面数；大于 0 时须说明页面不完整 |
+| `incomplete_page_count` | `finish_reason=length` 的页数。大于 0 时须说明有页面不完整 |
 
 ### 结果文件
 
-完整识别结果保存为 UTF-8 JSON，保留上游字段：
+脚本将完整结果保存为 UTF-8 JSON，并保留下列上游字段。
 
 | 字段 | 用途 |
 |---|---|
 | `page_count` | 页数，与 `pages` 长度一致 |
 | `pages[].index` | 从 0 开始的页码，按页顺序返回 |
 | `pages[].text` | 页面原始文字，可能含版面标记 |
-| `pages[].finish_reason` | `stop` 表示完整，`length` 表示达到输出上限，须说明页面不完整 |
+| `pages[].finish_reason` | `stop` 表示页面识别完整。如果返回 `length`，说明该页达到输出上限，须告知用户页面不完整 |
 | `usage` | 用量参考，不用于计费 |
 
-逐页识别的文字可能含 `<｜ref｜>`、`<｜box｜>` 等标记。区域坐标为 `[[x1, y1, x2, y2]]`，原点在左上角，按页宽高归一化到 0–1000；转换为像素时，横坐标乘页宽、纵坐标乘页高，再除以 1000。直接提取的文字不含这些标记。
+逐页识别的文字可能含 `<｜ref｜>`、`<｜box｜>` 等标记。服务从页面左上角起算，以 `[[x1, y1, x2, y2]]` 表示区域坐标，并按页宽和页高把坐标缩放到 0–1000。换算成像素时，先分别用横坐标乘页宽、纵坐标乘页高，再将每个结果除以 1000。直接提取的文字不含这些标记。
 
-脚本创建父目录，重名时追加 `-1`、`-2`，不覆盖已有文件。只使用返回的实际路径；需要 TXT、Markdown 时从已保存的 JSON 本地导出。
+脚本会创建父目录。如果文件重名，就追加 `-1`、`-2` 等序号，保留已有文件。用脚本返回的实际路径找到结果。需要 TXT 或 Markdown 时，从已保存的 JSON 导出。
 
 ## 按需读取
 
-不要直接回显整个 JSON。按任务选取页码、关键词或文本范围；全文整理时分批读取，不重复识别。以下示例只读取第一页的前 2000 个字符，按需调整页码和范围：
+按任务选取页码、关键词或文本范围，避免直接回显整个 JSON。整理全文时，从同一个结果文件中分批读取。下面的命令会读取第一页的前 2000 个字符。可按需调整页码和范围。
 
 ```bash
 /usr/bin/python3 - "/实际返回的路径/report-ocr.json" <<'PY'
@@ -74,24 +74,24 @@ for page in result["pages"][:1]:
 PY
 ```
 
-读取范围外的内容仍在文件中；本地截取不代表上游识别不完整，以 `finish_reason` 为准。
+样例只截取要查看的文字，文件中的其他内容仍可读取。要判断页面是否识别完整，请查看 `finish_reason`。
 
 ## 错误处理
 
-错误含 `code`、`message`，可附 `path`、`http_status`。HTTP 200 也可能识别失败，以进程退出码和 JSON 为准。
+错误结果包含 `code` 和 `message`，也可能包含 `path` 或 `http_status`。即使 HTTP 返回 200，识别也可能失败。请查看进程退出码和返回的 JSON。
 
 | `code` | 处理 |
 |---|---|
 | `invalid_request` | 按 `message` 检查参数、文件格式、大小、页数和路径 |
-| `file_error` | 检查输入文件、输出目录与权限；保存失败不重新识别 |
-| `ocr_failed` | 报告识别失败；若 `message` 明确提示识别超时，可建议缩小文件，不猜测其他原因 |
-| `config_error` | 提示用户检查 `deepseek-api.api_key` 和配置文件，不读取或输出密钥 |
+| `file_error` | 检查输入文件、输出目录和权限。保存失败时只处理保存问题，不重新识别 |
+| `ocr_failed` | 报告识别失败。如果 `message` 明确提示超时，可以建议缩小文件。请勿猜测其他原因 |
+| `config_error` | 请用户自行检查配置文件和 `deepseek-api.api_key`。不得读取或输出密钥 |
 | `auth_failed` / `billing_error` | 提示用户处理密钥或余额问题 |
 | `rate_limited` | 告知并发识别过多，可稍后再试 |
-| `network_error` / `service_error` | 报告上传、网络或服务故障；上游仍可能完成识别 |
+| `network_error` / `service_error` | 报告上传、网络或服务故障。服务仍可能完成识别 |
 | `invalid_response` / `internal_error` | 停止调用并报告失败，不补写识别内容 |
 
-失败不自动重试。识别按成功页计费，断开连接不会取消已提交的识别；完成后仍可能计费，勿直接重传同一文件。
+识别按成功页计费。连接断开时，服务仍可能完成已提交的识别并计费。失败后不要自动重试，也不要直接重传同一文件。
 
 ## 来源
 
